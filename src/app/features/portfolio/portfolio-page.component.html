@@ -1,0 +1,91 @@
+<section class="portfolio-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Портфель</p>
+      <h1>Демо-баланс і позиції</h1>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="ghost-button" (click)="refreshSnapshot()">Оновити</button>
+      <button type="button" class="danger-button" (click)="resetPortfolio()">Скинути демо</button>
+    </div>
+  </header>
+
+  @let state = snapshotState();
+
+  @if (state.status === 'loading') {
+    <p class="muted">Оцінка портфеля оновлюється...</p>
+  } @else if (state.status === 'error') {
+    <p class="error-text">{{ state.message }}</p>
+  } @else {
+    <section class="summary-grid" aria-label="Підсумок портфеля">
+      <div>
+        <span>Демо-баланс</span>
+        <strong>{{ state.snapshot.cashBalance | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+      </div>
+      <div>
+        <span>Поточна вартість активів</span>
+        <strong>{{ state.snapshot.totalMarketValue | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+      </div>
+      <div>
+        <span>Загальна equity</span>
+        <strong>{{ state.snapshot.totalEquity | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+      </div>
+      <div>
+        <span>Нереалізований P/L</span>
+        <strong [class.positive]="state.snapshot.unrealizedPnl >= 0" [class.negative]="state.snapshot.unrealizedPnl < 0">
+          {{ state.snapshot.unrealizedPnl | currency: 'USD' : 'symbol' : '1.2-2' }}
+        </strong>
+      </div>
+    </section>
+
+    <section class="positions-panel">
+      <div class="panel-heading">
+        <h2>Активи</h2>
+        <span>{{ state.snapshot.positions.length }} позицій</span>
+      </div>
+
+      @if (state.snapshot.positions.length === 0) {
+        <p class="empty-state">Позицій ще немає. Виконайте демо-купівлю на сторінці аналізу.</p>
+      } @else {
+        <div class="positions-table" role="table" aria-label="Позиції портфеля">
+          <div class="table-row table-head" role="row">
+            <span role="columnheader">Актив</span>
+            <span role="columnheader">Кількість</span>
+            <span role="columnheader">Середня ціна</span>
+            <span role="columnheader">Поточна ціна</span>
+            <span role="columnheader">Вартість</span>
+            <span role="columnheader">P/L</span>
+          </div>
+
+          @for (position of state.snapshot.positions; track position.exchangeId + position.symbol) {
+            <div class="table-row" role="row">
+              <span role="cell">
+                <strong>{{ position.baseAsset }}</strong>
+                <small>{{ position.symbol }} · {{ position.exchangeId }}</small>
+              </span>
+              <span role="cell">{{ position.quantity | number: '1.0-8' }}</span>
+              <span role="cell">{{ position.averageBuyPrice | currency: 'USD' : 'symbol' : '1.2-8' }}</span>
+              <span role="cell">
+                @if (position.currentPrice === null) {
+                  -
+                } @else {
+                  {{ position.currentPrice | currency: 'USD' : 'symbol' : '1.2-8' }}
+                }
+              </span>
+              <span role="cell">{{ position.currentValue | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
+              <span
+                role="cell"
+                [class.positive]="position.unrealizedPnl >= 0"
+                [class.negative]="position.unrealizedPnl < 0"
+              >
+                {{ position.unrealizedPnl | currency: 'USD' : 'symbol' : '1.2-2' }}
+                <small>{{ position.unrealizedPnlPercent / 100 | percent: '1.2-2' }}</small>
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</section>

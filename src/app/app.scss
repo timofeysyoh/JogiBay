@@ -1,0 +1,134 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  min-height: 100dvh;
+  background:
+    radial-gradient(900px 420px at 15% 0%, rgba(255, 255, 255, 0.07), transparent 58%),
+    radial-gradient(680px 420px at 90% 18%, rgba(184, 255, 90, 0.1), transparent 52%),
+    var(--app-background);
+  color: var(--primary-text);
+}
+
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
+  justify-items: center;
+  gap: 14px;
+  height: 100dvh;
+  padding: 16px 0;
+}
+
+.brand {
+  position: relative;
+  display: grid;
+  width: 66px;
+  height: 66px;
+  place-items: center;
+  text-decoration: none;
+}
+
+.brand img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.brand span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.side-tabs {
+  display: grid;
+  gap: 12px;
+}
+
+.side-tab {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--muted-text);
+  text-decoration: none;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.side-tab.active {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--muted-text);
+}
+
+.side-tab:not(.active):hover {
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: var(--muted-text);
+}
+
+.side-tab svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+main {
+  width: min(1420px, 100%);
+  margin: 0 auto;
+  padding: 12px clamp(16px, 4vw, 42px) 0;
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .app-sidebar {
+    position: sticky;
+    z-index: 50;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr;
+    gap: 10px;
+    align-items: center;
+    height: 72px;
+    border-right: 0;
+    padding: 8px 12px;
+  }
+
+  .brand {
+    width: 56px;
+    height: 56px;
+  }
+
+  .brand img {
+    width: 52px;
+    height: 52px;
+  }
+
+  .side-tabs {
+    align-self: center;
+    justify-self: end;
+    grid-auto-flow: column;
+  }
+
+  main {
+    padding-top: 10px;
+  }
+}
