@@ -50,6 +50,8 @@ const CHART_EXCHANGE_CONFIGS: readonly ChartExchangeConfig[] = [
   { id: 'kraken', name: 'Kraken', tradingViewPrefix: 'KRAKEN', pairs: USD_PAIRS },
   { id: 'coinbase', name: 'Coinbase', tradingViewPrefix: 'COINBASE', pairs: USD_PAIRS },
   { id: 'mexc', name: 'MEXC', tradingViewPrefix: 'MEXC', pairs: USDT_PAIRS },
+  { id: 'uniswap', name: 'Uniswap', tradingViewPrefix: 'UNISWAP', pairs: USDT_PAIRS },
+  { id: 'gateio', name: 'Gate.io', tradingViewPrefix: 'GATEIO', pairs: USDT_PAIRS },
 ];
 
 export const CHART_EXCHANGE_MARKET_DATA_PROVIDERS: Provider[] = CHART_EXCHANGE_CONFIGS.map((config) => ({

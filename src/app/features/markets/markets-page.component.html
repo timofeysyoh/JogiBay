@@ -1,0 +1,261 @@
+<section class="markets-page">
+  <header class="markets-header">
+    <div>
+      <p class="eyebrow">Markets</p>
+      <h1>Біржі та пари</h1>
+      <p class="header-copy">Фільтрований список ринків, демо P/L по біржах і аналітика росту.</p>
+    </div>
+
+    <a routerLink="/analysis" class="primary-link">Відкрити графік</a>
+  </header>
+
+  <section class="market-summary" aria-label="Підсумок ринків">
+    <article>
+      <span>Біржі</span>
+      <strong>{{ exchangeCards().length | number: '1.0-0' }}</strong>
+    </article>
+    <article>
+      <span>Торгові пари</span>
+      <strong>{{ totalPairCount() | number: '1.0-0' }}</strong>
+    </article>
+    <article>
+      <span>Котирування</span>
+      <strong>{{ quoteAssetCount() | number: '1.0-0' }}</strong>
+    </article>
+    <article>
+      <span>Відібрано</span>
+      <strong>{{ marketRows().length | number: '1.0-0' }}</strong>
+    </article>
+  </section>
+
+  @if (bestExchange(); as leader) {
+    <section class="exchange-analytics" aria-label="Аналітика прибутковості бірж">
+      <article class="leader-panel exchange-panel">
+        <header class="panel-heading">
+          <div>
+            <span>Best exchange</span>
+            <h2>{{ leader.name }}</h2>
+          </div>
+          <strong>#{{ leader.rank }}</strong>
+        </header>
+
+        <div class="leader-body">
+          <img [src]="leader.iconSrc" alt="" loading="lazy" />
+          <div>
+            <span>Демо P/L</span>
+            <strong [class.positive]="leader.totalProfit > 0" [class.negative]="leader.totalProfit < 0">
+              {{ leader.totalProfit | currency: 'USD' : 'symbol' : '1.2-2' }}
+            </strong>
+            <small>
+              {{ leader.statusLabel }} · {{ leader.pairCount | number: '1.0-0' }} пар · {{ leader.quotes.join(' / ') }}
+            </small>
+          </div>
+        </div>
+
+        <svg
+          class="leader-chart"
+          [class.negative]="leader.growthPercent < 0"
+          viewBox="0 0 100 34"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label="Графік росту біржі"
+        >
+          <path class="chart-grid" d="M4 8 H96 M4 18 H96 M4 28 H96"></path>
+          <path class="chart-fill" [attr.d]="leader.sparkFillPath"></path>
+          <path class="chart-line" [attr.d]="leader.sparkLinePath"></path>
+        </svg>
+      </article>
+
+      <div class="exchange-profit-grid">
+        @for (exchange of exchangeCards(); track exchange.id) {
+          <article class="exchange-profit-card exchange-panel">
+            <header>
+              <img [src]="exchange.iconSrc" alt="" loading="lazy" />
+              <div>
+                <strong>{{ exchange.name }}</strong>
+                <span>#{{ exchange.rank }} · {{ exchange.statusLabel }}</span>
+              </div>
+            </header>
+
+            <svg
+              class="exchange-sparkline"
+              [class.negative]="exchange.growthPercent < 0"
+              viewBox="0 0 100 34"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path class="chart-fill" [attr.d]="exchange.sparkFillPath"></path>
+              <path class="chart-line" [attr.d]="exchange.sparkLinePath"></path>
+            </svg>
+
+            <div class="exchange-profit-meta">
+              <span>Демо P/L</span>
+              <strong [class.positive]="exchange.totalProfit > 0" [class.negative]="exchange.totalProfit < 0">
+                {{ exchange.totalProfit | currency: 'USD' : 'symbol' : '1.2-2' }}
+              </strong>
+              <small>{{ exchange.growthPercent / 100 | percent: '1.2-2' }} growth</small>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="market-filters exchange-panel" aria-label="Фільтри ринків">
+    <div class="filter-group exchange-filter">
+      <span>Біржа</span>
+      <div class="filter-buttons">
+        <button
+          type="button"
+          [class.active]="selectedExchangeFilter() === 'all'"
+          (click)="selectedExchangeFilter.set('all')"
+        >
+          Усі
+        </button>
+        @for (exchange of exchangeCards(); track exchange.id) {
+          <button
+            type="button"
+            [class.active]="selectedExchangeFilter() === exchange.id"
+            (click)="selectedExchangeFilter.set(exchange.id)"
+          >
+            {{ exchange.name }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <span>Котирування</span>
+      <div class="filter-buttons">
+        <button
+          type="button"
+          [class.active]="selectedQuoteFilter() === 'all'"
+          (click)="selectedQuoteFilter.set('all')"
+        >
+          Усі
+        </button>
+        @for (quote of quoteFilters(); track quote) {
+          <button
+            type="button"
+            [class.active]="selectedQuoteFilter() === quote"
+            (click)="selectedQuoteFilter.set(quote)"
+          >
+            {{ quote }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <label class="market-search">
+      <span>Пошук</span>
+      <input
+        type="search"
+        [value]="marketSearch()"
+        placeholder="BTC, ETH, Binance..."
+        (input)="marketSearch.set($any($event.target).value)"
+      />
+    </label>
+
+    <div class="filter-group sort-filter">
+      <span>Сортування</span>
+      <div class="filter-buttons">
+        <button
+          type="button"
+          [class.active]="selectedMarketSort() === 'profit'"
+          (click)="selectedMarketSort.set('profit')"
+        >
+          Прибуток
+        </button>
+        <button
+          type="button"
+          [class.active]="selectedMarketSort() === 'growth'"
+          (click)="selectedMarketSort.set('growth')"
+        >
+          Ріст
+        </button>
+        <button
+          type="button"
+          [class.active]="selectedMarketSort() === 'pairs'"
+          (click)="selectedMarketSort.set('pairs')"
+        >
+          Пари
+        </button>
+        <button
+          type="button"
+          [class.active]="selectedMarketSort() === 'name'"
+          (click)="selectedMarketSort.set('name')"
+        >
+          Назва
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="markets-panel exchange-panel">
+    <div class="panel-heading">
+      <div>
+        <span>Market list</span>
+        <h2>Торгові пари</h2>
+      </div>
+      <strong>{{ marketRows().length | number: '1.0-0' }} активних</strong>
+    </div>
+
+    @if (marketRows().length === 0) {
+      <p class="empty-state">За поточними фільтрами немає торгових пар.</p>
+    } @else {
+      <div class="markets-table" role="table" aria-label="Список торгових пар">
+        <div class="market-row table-head" role="row">
+          <span role="columnheader">Пара</span>
+          <span role="columnheader">Біржа</span>
+          <span role="columnheader">Котирування</span>
+          <span role="columnheader">Ріст</span>
+          <span role="columnheader">Демо P/L</span>
+          <span role="columnheader">Ранг</span>
+          <span role="columnheader">TradingView</span>
+          <span role="columnheader">Дія</span>
+        </div>
+
+        @for (row of marketRows(); track row.pair.exchangeId + row.pair.symbol) {
+          <div class="market-row" role="row">
+            <span class="pair-cell" role="cell">
+              <span class="pair-avatar" aria-hidden="true">{{ row.pair.baseAsset.slice(0, 1) }}</span>
+              <span>
+                <strong>{{ row.pair.displayName }}</strong>
+                <small>{{ row.pair.symbol }}</small>
+              </span>
+            </span>
+            <span class="exchange-cell" role="cell">
+              <img [src]="row.iconSrc" alt="" loading="lazy" />
+              {{ row.exchangeName }}
+            </span>
+            <span role="cell">
+              <strong>{{ row.pair.quoteAsset }}</strong>
+              <small>{{ row.pair.baseAsset }}</small>
+            </span>
+            <span
+              class="growth-cell"
+              role="cell"
+              [class.positive]="row.exchangeGrowthPercent >= 0"
+              [class.negative]="row.exchangeGrowthPercent < 0"
+            >
+              {{ row.exchangeGrowthPercent / 100 | percent: '1.2-2' }}
+            </span>
+            <span
+              role="cell"
+              [class.positive]="row.exchangeProfit > 0"
+              [class.negative]="row.exchangeProfit < 0"
+            >
+              {{ row.exchangeProfit | currency: 'USD' : 'symbol' : '1.2-2' }}
+              <small>{{ row.exchangeProfitPercent / 100 | percent: '1.2-2' }}</small>
+            </span>
+            <span role="cell">#{{ row.exchangeRank }}</span>
+            <span role="cell">{{ row.pair.tradingViewSymbol }}</span>
+            <span role="cell">
+              <a routerLink="/analysis">Графік</a>
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</section>

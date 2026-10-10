@@ -1,4 +1,13 @@
-export type ExchangeId = 'binance' | 'bybit' | 'okx' | 'kraken' | 'coinbase' | 'mexc' | (string & {});
+export type ExchangeId =
+  | 'binance'
+  | 'bybit'
+  | 'okx'
+  | 'kraken'
+  | 'coinbase'
+  | 'mexc'
+  | 'uniswap'
+  | 'gateio'
+  | (string & {});
 
 export interface ExchangeDescriptor {
   readonly id: ExchangeId;

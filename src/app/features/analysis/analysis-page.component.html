@@ -20,6 +20,22 @@
           (input)="pairSearchOpen.set(true)"
           (blur)="closePairSearch()"
         />
+        @if (selectedPair(); as pair) {
+          <button
+            type="button"
+            class="pair-search-subscription subscription-button"
+            [class.active]="isFavoritePair(pair)"
+            [attr.aria-label]="isFavoritePair(pair) ? 'Підписано' : 'Підписка'"
+            (mousedown)="$event.preventDefault(); $event.stopPropagation()"
+            (click)="toggleFavoritePair(pair, $event)"
+          >
+            @if (isFavoritePair(pair)) {
+              <span class="subscription-check" aria-hidden="true"></span>
+            } @else {
+              Підписка
+            }
+          </button>
+        }
         <button
           type="button"
           class="pair-search-toggle"
@@ -49,7 +65,9 @@
                 [class.active]="pairSearchFilter() === 'favorites'"
                 aria-label="Обрані пари"
                 (click)="setPairSearchFilter('favorites')"
-              ></button>
+              >
+                Підписка
+              </button>
               <button
                 type="button"
                 class="pair-filter-button"
@@ -71,6 +89,7 @@
             </div>
 
             @for (pair of filteredPairs(); track pair.symbol) {
+              @let pairTicker = pairSearchTicker(pair);
               <button
                 type="button"
                 class="pair-option"
@@ -79,17 +98,35 @@
                 (click)="selectPair(pair, pairSearchInput)"
               >
                 <span
-                  class="favorite-mark"
+                  class="subscription-button"
                   [class.active]="isFavoritePair(pair)"
-                  aria-hidden="true"
+                  role="button"
+                  [attr.aria-label]="isFavoritePair(pair) ? 'Підписано' : 'Підписка'"
                   (mousedown)="$event.preventDefault(); $event.stopPropagation()"
                   (click)="toggleFavoritePair(pair, $event)"
-                ></span>
+                >
+                  @if (isFavoritePair(pair)) {
+                    <span class="subscription-check" aria-hidden="true"></span>
+                  } @else {
+                    Підписка
+                  }
+                </span>
                 <span class="coin-icon" aria-hidden="true">
                   <img [src]="coinIconUrl(pair)" alt="" loading="lazy" (error)="handleCoinIconError($event)" />
                 </span>
                 <span class="pair-option-copy">
                   <strong>{{ pair.baseAsset }}</strong>
+                </span>
+                <span
+                  class="pair-search-price"
+                  [class.positive]="pairTicker !== null && pairTicker.priceChangePercent >= 0"
+                  [class.negative]="pairTicker !== null && pairTicker.priceChangePercent < 0"
+                >
+                  @if (pairTicker) {
+                    {{ pairTicker.lastPrice | number: '1.2-4' }}
+                  } @else {
+                    ...
+                  }
                 </span>
                 <span class="pair-quote">{{ pair.quoteAsset }}</span>
               </button>
@@ -121,84 +158,182 @@
         class="exchange-strip"
         aria-label="Вибір біржі"
       >
-        @for (exchange of exchangeButtons; track exchange.id) {
-          <div
-            class="exchange-button-shell"
-            [class.active]="exchange.id === selectedExchangeButton()"
-            [class.pending]="!exchange.enabled"
-          >
-            <button
-              type="button"
-              class="exchange-button"
-              [attr.aria-pressed]="exchange.id === selectedExchangeButton()"
-              (click)="selectExchange(exchange.id)"
+        <div #exchangeStrip class="exchange-list">
+          @for (exchange of exchangeButtons; track exchange.id) {
+            <div
+              class="exchange-button-shell"
+              [class.active]="exchange.id === selectedExchangeButton()"
+              [class.pending]="!exchange.enabled"
             >
-              <span class="exchange-button-content">
-                <span class="exchange-icon" aria-hidden="true">
-                  <img [src]="exchange.iconSrc" alt="" width="26" height="26" />
+              <button
+                type="button"
+                class="exchange-button"
+                [attr.aria-pressed]="exchange.id === selectedExchangeButton()"
+                (click)="selectExchange(exchange.id)"
+              >
+                <span class="exchange-button-content">
+                  <span class="exchange-icon" aria-hidden="true">
+                    <img [src]="exchange.iconSrc" alt="" width="26" height="26" />
+                  </span>
+                  <span class="exchange-label">{{ exchange.label }}</span>
                 </span>
-                <span class="exchange-label">{{ exchange.label }}</span>
-              </span>
-            </button>
-          </div>
-        }
+              </button>
+            </div>
+          }
+        </div>
+        <div class="exchange-button-shell exchange-scroll-shell">
+          <button
+            type="button"
+            class="exchange-button exchange-scroll-button"
+            aria-label="Гортати біржі"
+            (click)="scrollExchangeStrip(exchangeStrip)"
+          >
+            <span class="exchange-scroll-icon" aria-hidden="true"></span>
+          </button>
+        </div>
       </section>
 
       @if (selectedMarketTab() === 'chart') {
         <app-trading-view-widget class="chart-attached" [symbol]="tradingViewSymbol()" />
       } @else if (selectedMarketTab() === 'news') {
-        <section class="market-info-panel">
+        @let geckoState = coinGeckoState();
+        <section class="market-info-panel coingecko-panel">
           <header class="market-panel-head">
             <div>
-              <span>Ринковий дайджест</span>
-              <strong>{{ selectedPair()?.displayName ?? 'BTC / USDT' }}</strong>
+              <span>CoinGecko</span>
+              <strong class="market-panel-pair-title">
+                @if (selectedPair(); as pair) {
+                  <img [src]="coinIconUrl(pair)" alt="" loading="lazy" (error)="handleCoinIconError($event)" />
+                  <span>{{ pair.displayName }}</span>
+                } @else {
+                  <span>BTC / USDT</span>
+                }
+              </strong>
             </div>
-            <small>{{ selectedExchangeLabel() }}</small>
+            <span class="coingecko-source">
+              <img src="/Coingecko.svg" alt="" loading="lazy" />
+              <span>Coingecko</span>
+            </span>
           </header>
 
-          @if (mainState.status === 'loaded') {
+          @if (geckoState.status === 'loaded') {
+            @let coin = geckoState.coin;
+            <article class="coingecko-hero">
+              <div>
+                <span>Профіль активу</span>
+                <strong>{{ coin.name }} ({{ coin.symbol }})</strong>
+                <p>{{ coinGeckoShortDescription(coin) }}</p>
+              </div>
+            </article>
+
             <div class="market-info-grid">
               <article class="market-info-card">
-                <span>Рух за 24 год</span>
-                <strong [class.positive]="mainState.ticker.priceChangePercent >= 0" [class.negative]="mainState.ticker.priceChangePercent < 0">
-                  {{ mainState.ticker.priceChangePercent / 100 | percent: '1.2-2' }}
+                <span>Ранг</span>
+                <strong>
+                  @if (coin.marketCapRank !== null) {
+                    #{{ coin.marketCapRank }}
+                  } @else {
+                    Немає даних
+                  }
                 </strong>
                 <p>
-                  @if (mainState.ticker.priceChangePercent >= 0) {
-                    Покупці тримають короткострокову перевагу, але варто дивитися на підтвердження обсягом.
+                  @if (coin.marketCapUsd !== null) {
+                    Капіталізація {{ coin.marketCapUsd | currency: 'USD' : 'symbol' : '1.0-0' }}
                   } @else {
-                    Ринок під тиском продавців, ключове питання — чи утримається зона денного мінімуму.
+                    Капіталізація недоступна
                   }
                 </p>
               </article>
 
               <article class="market-info-card">
-                <span>Денний діапазон</span>
-                <strong>{{ mainState.ticker.highPrice - mainState.ticker.lowPrice | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
-                <p>High {{ mainState.ticker.highPrice | number: '1.2-8' }} · Low {{ mainState.ticker.lowPrice | number: '1.2-8' }}</p>
+                <span>Настрій</span>
+                <strong class="positive">
+                  @if (coin.sentimentUpPercentage !== null) {
+                    {{ coin.sentimentUpPercentage / 100 | percent: '1.0-1' }}
+                  } @else {
+                    Немає даних
+                  }
+                </strong>
+                <p>
+                  @if (coin.sentimentDownPercentage !== null) {
+                    Негативні голоси {{ coin.sentimentDownPercentage / 100 | percent: '1.0-1' }}
+                  } @else {
+                    CoinGecko не повернув негативний sentiment
+                  }
+                </p>
               </article>
 
               <article class="market-info-card">
-                <span>Обсяг</span>
-                <strong>{{ mainState.ticker.volume | number: '1.0-2' }}</strong>
-                <p>Quote volume {{ mainState.ticker.quoteVolume | number: '1.0-2' }}</p>
+                <span>Обсяг 24h</span>
+                <strong>
+                  @if (coin.totalVolumeUsd !== null) {
+                    {{ coin.totalVolumeUsd | currency: 'USD' : 'symbol' : '1.0-0' }}
+                  } @else {
+                    Немає даних
+                  }
+                </strong>
+                <p>
+                  @if (coin.fullyDilutedValuationUsd !== null) {
+                    FDV {{ coin.fullyDilutedValuationUsd | currency: 'USD' : 'symbol' : '1.0-0' }}
+                  } @else {
+                    FDV недоступний
+                  }
+                </p>
               </article>
             </div>
 
             <div class="market-note-list">
               <article>
-                <span>Що відстежувати</span>
-                <p>Пробій денного high/low, різку зміну обсягу та реакцію ціни після оновлення екстремумів.</p>
+                <span>Категорії</span>
+                <p>{{ coinGeckoCategorySummary(coin) }}</p>
               </article>
               <article>
-                <span>Контекст біржі</span>
-                <p>Графік і пара синхронізовані з {{ selectedExchangeLabel() }}. Для Kraken/Coinbase використовуються USD-пари.</p>
+                <span>Supply</span>
+                <p>
+                  @if (coin.circulatingSupply !== null) {
+                    Circulating {{ coin.circulatingSupply | number: '1.0-0' }}
+                  } @else {
+                    Circulating немає даних
+                  }
+                  @if (coin.maxSupply !== null) {
+                    · Max {{ coin.maxSupply | number: '1.0-0' }}
+                  } @else if (coin.totalSupply !== null) {
+                    · Total {{ coin.totalSupply | number: '1.0-0' }}
+                  }
+                </p>
+              </article>
+              <article>
+                <span>ATH</span>
+                <p>
+                  @if (coin.athUsd !== null) {
+                    {{ coin.athUsd | currency: 'USD' : 'symbol' : '1.2-2' }}
+                    @if (coin.athChangePercentageUsd !== null) {
+                      · {{ coin.athChangePercentageUsd / 100 | percent: '1.1-1' }}
+                    }
+                  } @else {
+                    ATH недоступний
+                  }
+                </p>
+              </article>
+              <article>
+                <span>Джерела</span>
+                <div class="market-link-list">
+                  @if (coin.homepageUrl) {
+                    <a [href]="coin.homepageUrl" target="_blank" rel="noreferrer">Сайт</a>
+                  }
+                  @if (coin.blockchainUrl) {
+                    <a [href]="coin.blockchainUrl" target="_blank" rel="noreferrer">Explorer</a>
+                  }
+                  @if (coin.lastUpdated) {
+                    <small>Оновлено {{ coin.lastUpdated | date: 'dd.MM.yyyy HH:mm' }}</small>
+                  }
+                </div>
               </article>
             </div>
-          } @else if (mainState.status === 'error') {
-            <p class="market-panel-message error-text">{{ mainState.message }}</p>
+          } @else if (geckoState.status === 'error') {
+            <p class="market-panel-message error-text">{{ geckoState.message }}</p>
           } @else {
-            <p class="market-panel-message muted">Завантаження ринкового дайджесту...</p>
+            <p class="market-panel-message muted">Завантаження ринкових даних...</p>
           }
         </section>
       } @else {
@@ -250,12 +385,30 @@
           } @else if (mainState.status === 'error') {
             <p class="market-panel-message error-text">{{ mainState.message }}</p>
           } @else {
-            <p class="market-panel-message muted">Завантаження сигналів...</p>
+            <p class="market-panel-message muted">Завантаження ринкових даних...</p>
           }
         </section>
       }
     </section>
   </div>
+  <div class="trade-column">
+    <div class="trade-page-actions" aria-label="Дії профілю">
+      <button type="button" class="notification-action">
+        <span class="notification-icon" aria-hidden="true"></span>
+        <span>Повідомлення</span>
+      </button>
+      <button type="button" class="profile-action" aria-label="Профіль">
+        U
+      </button>
+    </div>
+
+    <p
+      class="trade-notice-overlay"
+      [class.notice-visible]="noticeVisible()"
+      [attr.aria-hidden]="noticeVisible() ? null : true"
+    >
+      {{ notice() ?? '' }}
+    </p>
 
     <aside class="trade-panel">
       @let state = tickerState();
@@ -266,17 +419,17 @@
             class="trade-panel-page quote-panel"
             [class.active]="selectedTradePanelSide() === 'quote'"
             [attr.aria-hidden]="selectedTradePanelSide() === 'quote' ? null : true"
-            [attr.inert]="selectedTradePanelSide() === 'quote' ? null : ''"
+            [attr.tabindex]="selectedTradePanelSide() === 'quote' ? null : -1"
           >
-            <div class="quote-heading">
-              <span>{{ selectedPair()?.displayName ?? 'BTC / USDT' }}</span>
+            <div class="conversion-heading trade-calculator-heading">
+              <div>
+                <span>Калькулятор угоди</span>
+                <small>{{ selectedPair()?.displayName ?? 'BTC / USDT' }}</small>
+              </div>
               @if (state.status === 'loaded') {
-                <div class="quote-meta">
-                  <small>{{ state.ticker.fetchedAt | date: 'HH:mm:ss' }}</small>
-                  <button type="button" class="quote-refresh" aria-label="Оновити ціну" title="Оновити ціну" (click)="refreshTicker()">
-                    <span aria-hidden="true">⟳</span>
-                  </button>
-                </div>
+                <strong>{{ tradeCalculatorEntryPrice() | number: '1.2-8' }} {{ selectedPair()?.quoteAsset ?? 'USDT' }}</strong>
+              } @else {
+                <strong>Ціна входу</strong>
               }
             </div>
 
@@ -285,38 +438,69 @@
             } @else if (state.status === 'error') {
               <p class="error-text">{{ state.message }}</p>
             } @else {
-              <strong class="last-price">
-                {{ state.ticker.lastPrice | currency: 'USD' : 'symbol' : '1.2-8' }}
-              </strong>
-              <div class="quote-badges">
-                <span
-                  class="change"
-                  [class.positive]="state.ticker.priceChangePercent >= 0"
-                  [class.negative]="state.ticker.priceChangePercent < 0"
-                >
-                  {{ state.ticker.priceChangePercent / 100 | percent: '1.2-2' }} за 24 год
-                </span>
-                <span class="change range">
-                  Діапазон {{ state.ticker.highPrice - state.ticker.lowPrice | currency: 'USD' : 'symbol' : '1.2-2' }}
-                </span>
+              <div class="conversion-form trade-calculator-form" [formGroup]="tradeCalculatorForm">
+                <label class="conversion-field">
+                  <span>Сума входу</span>
+                  <div class="conversion-input-row">
+                    <input type="number" min="0" step="0.01" formControlName="amountQuote" />
+                    <strong>{{ selectedPair()?.quoteAsset ?? 'USDT' }}</strong>
+                  </div>
+                </label>
+
+                <div class="trade-calculator-targets">
+                  <label class="conversion-field">
+                    <span>Take Profit</span>
+                    <div class="conversion-input-row">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.0001"
+                        formControlName="takeProfitPrice"
+                      />
+                      <strong>{{ selectedPair()?.quoteAsset ?? 'USDT' }}</strong>
+                    </div>
+                  </label>
+                  <label class="conversion-field">
+                    <span>Stop Loss</span>
+                    <div class="conversion-input-row">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.0001"
+                        formControlName="stopLossPrice"
+                      />
+                      <strong>{{ selectedPair()?.quoteAsset ?? 'USDT' }}</strong>
+                    </div>
+                  </label>
+                </div>
               </div>
 
-              <div class="stats-grid">
+              <div class="trade-calculator-summary">
                 <div>
-                  <span>High 24h</span>
-                  <strong>{{ state.ticker.highPrice | number: '1.2-8' }}</strong>
+                  <span>Комісія 0.10%</span>
+                  <strong>{{ tradeCalculatorFee() | number: '1.2-2' }} {{ selectedPair()?.quoteAsset ?? 'USDT' }}</strong>
                 </div>
                 <div>
-                  <span>Low 24h</span>
-                  <strong>{{ state.ticker.lowPrice | number: '1.2-8' }}</strong>
+                  <span>Break-even</span>
+                  <strong>{{ tradeCalculatorBreakEvenPrice() | number: '1.2-8' }} {{ selectedPair()?.quoteAsset ?? 'USDT' }}</strong>
+                </div>
+              </div>
+
+              <div class="trade-calculator-pnl">
+                <div>
+                  <span>Take Profit PnL</span>
+                  <strong class="positive">
+                    {{ tradeCalculatorTakeProfitPnl() > 0 ? '+' : '' }}{{ tradeCalculatorTakeProfitPnl() | number: '1.2-2' }}
+                    {{ selectedPair()?.quoteAsset ?? 'USDT' }}
+                  </strong>
+                  <small>TP {{ tradeCalculatorTakeProfitPrice() | number: '1.2-8' }}</small>
                 </div>
                 <div>
-                  <span>Обсяг</span>
-                  <strong>{{ state.ticker.volume | number: '1.0-2' }}</strong>
-                </div>
-                <div>
-                  <span>Обсяг у USDT</span>
-                  <strong>{{ state.ticker.quoteVolume | number: '1.0-2' }}</strong>
+                  <span>Stop Loss PnL</span>
+                  <strong class="negative">
+                    {{ tradeCalculatorStopLossPnl() | number: '1.2-2' }} {{ selectedPair()?.quoteAsset ?? 'USDT' }}
+                  </strong>
+                  <small>SL {{ tradeCalculatorStopLossPrice() | number: '1.2-8' }}</small>
                 </div>
               </div>
             }
@@ -326,7 +510,7 @@
             class="trade-panel-page order-form"
             [class.active]="selectedTradePanelSide() === 'order'"
             [attr.aria-hidden]="selectedTradePanelSide() === 'order' ? null : true"
-            [attr.inert]="selectedTradePanelSide() === 'order' ? null : ''"
+            [attr.tabindex]="selectedTradePanelSide() === 'order' ? null : -1"
             [formGroup]="orderForm"
             (ngSubmit)="submitOrder()"
           >
@@ -364,79 +548,80 @@
                 Продати
               </button>
             </div>
-            <span class="allocation-meta">
-              <span>Доступний баланс</span>
-              @if (selectedSide() === 'buy') {
-                <strong>{{ allocationAvailable() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
-              } @else {
-                <strong>{{ allocationAvailable() | number: '1.0-8' }} {{ allocationAsset() }}</strong>
-              }
-            </span>
 
-            @if (selectedOrderType() === 'market') {
-              <label>
-                <span>Усього {{ selectedPair()?.quoteAsset ?? 'USDT' }}</span>
-                <input type="number" min="0" step="0.01" formControlName="totalQuote" />
-              </label>
+            @if (state.status === 'loading') {
+              <p class="market-panel-message muted">Завантаження ринкових даних...</p>
+            } @else if (state.status === 'error') {
+              <p class="market-panel-message error-text">{{ state.message }}</p>
             } @else {
-              <label>
-                <span>Ціна монети</span>
-                <input type="number" min="0" step="0.0001" formControlName="limitPrice" />
-              </label>
-              <label>
-                <span>Кількість</span>
-                <input type="number" min="0" step="0.0001" formControlName="quantity" />
-              </label>
-            }
-
-            <div class="allocation-control">
-              <span class="allocation-head">
-                <span>Від балансу</span>
-                <strong>{{ allocationPercent() | number: '1.0-0' }}%</strong>
-              </span>
-              <input type="range" min="0" max="100" step="1" formControlName="allocationPercent" />
-              <div class="allocation-presets" aria-label="Швидкий вибір відсотка">
-                @for (preset of allocationPresets; track preset) {
-                  <button
-                    type="button"
-                    [class.active]="allocationPercent() === preset"
-                    (click)="setAllocationPercent(preset)"
-                  >
-                    {{ preset }}%
-                  </button>
+              <span class="allocation-meta">
+                <span>Доступний баланс</span>
+                @if (selectedSide() === 'buy') {
+                  <strong>{{ allocationAvailable() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                } @else {
+                  <strong>{{ allocationAvailable() | number: '1.0-8' }} {{ allocationAsset() }}</strong>
                 }
-              </div>
-            </div>
+              </span>
 
-            @if (selectedOrderType() === 'market') {
-              <label class="market-quantity-field">
-                <span>Кількість</span>
-                <input type="number" min="0" step="0.0001" formControlName="quantity" />
-              </label>
-            }
-
-            <div class="estimate-row">
-              <span>Усього {{ selectedPair()?.quoteAsset ?? 'USDT' }}</span>
-              <strong>{{ estimatedValue() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
-            </div>
-
-            <button
-              type="submit"
-              class="primary-button"
-              [disabled]="orderPending()"
-            >
-              @if (orderPending()) {
-                Виконання...
-              } @else if (selectedOrderType() === 'limit') {
-                Розмістити лімітну демо-угоду
+              @if (selectedOrderType() === 'market') {
+                <label>
+                  <span>Усього {{ selectedPair()?.quoteAsset ?? 'USDT' }}</span>
+                  <input type="number" min="0" step="0.01" formControlName="totalQuote" />
+                </label>
               } @else {
-                Виконати маркет демо-угоду
+                <label>
+                  <span>Ціна монети</span>
+                  <input type="number" min="0" step="0.0001" formControlName="limitPrice" />
+                </label>
+                <label>
+                  <span>Кількість</span>
+                  <input type="number" min="0" step="0.0001" formControlName="quantity" />
+                </label>
               }
-            </button>
 
-            <p class="notice" [class.notice-visible]="noticeVisible()" [attr.aria-hidden]="noticeVisible() ? null : true">
-              {{ notice() ?? '' }}
-            </p>
+              <div class="allocation-control">
+                <span class="allocation-head">
+                  <span>Від балансу</span>
+                  <strong>{{ allocationPercent() | number: '1.0-0' }}%</strong>
+                </span>
+                <input type="range" min="0" max="100" step="1" formControlName="allocationPercent" />
+                <div class="allocation-presets" aria-label="Швидкий вибір відсотка">
+                  @for (preset of allocationPresets; track preset) {
+                    <button
+                      type="button"
+                      [class.active]="allocationPercent() === preset"
+                      (click)="setAllocationPercent(preset)"
+                    >
+                      {{ preset }}%
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (selectedOrderType() === 'market') {
+                <label class="market-quantity-field">
+                  <span>Кількість</span>
+                  <input type="number" min="0" step="0.0001" formControlName="quantity" />
+                </label>
+              }
+
+              <div class="estimate-row">
+                <span>Усього {{ selectedPair()?.quoteAsset ?? 'USDT' }}</span>
+                <strong>{{ estimatedValue() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              </div>
+
+              <button
+                type="submit"
+                class="primary-button"
+                [disabled]="orderPending()"
+              >
+                @if (orderPending()) {
+                  Виконання...
+                } @else {
+                  Виконати демо-угоду
+                }
+              </button>
+            }
           </form>
         </div>
       </div>
@@ -446,7 +631,7 @@
           type="button"
           class="trade-panel-arrow"
           [class.visible]="selectedTradePanelSide() === 'order'"
-          aria-label="Повернутися до інформації про ціну"
+          aria-label="Повернутися до калькулятора угоди"
           (click)="selectedTradePanelSide.set('quote')"
         >
           <span aria-hidden="true"></span>
@@ -455,7 +640,7 @@
           type="button"
           class="trade-panel-dot"
           [class.active]="selectedTradePanelSide() === 'quote'"
-          aria-label="Інформація про ціну"
+          aria-label="Калькулятор угоди"
           (click)="selectedTradePanelSide.set('quote')"
         ></button>
         <button
@@ -476,4 +661,276 @@
         </button>
       </div>
     </aside>
+
+    <section class="order-book-panel" aria-label="Склянка заявок">
+      @let orderBookState = tickerState();
+
+      <header class="order-book-head">
+        <div>
+          <span>Order Book</span>
+          <strong>{{ selectedPair()?.displayName ?? 'BTC / USDT' }}</strong>
+        </div>
+        @if (orderBookState.status === 'loaded') {
+          <div class="quote-meta order-book-meta">
+            <small>{{ orderBookState.ticker.fetchedAt | date: 'HH:mm:ss' }}</small>
+            <button type="button" class="quote-refresh" aria-label="Оновити склянку заявок" title="Оновити склянку заявок" (click)="refreshTicker()">
+              <span aria-hidden="true">⟳</span>
+            </button>
+          </div>
+        }
+      </header>
+
+      @if (orderBookState.status === 'loaded') {
+        @let book = orderBook();
+
+        <div class="order-book-table">
+          <div class="order-book-row order-book-table-head">
+            <span>Ціна</span>
+            <span>Кількість</span>
+            <span>Усього</span>
+          </div>
+
+          @for (ask of book.asks; track ask.price) {
+            <div class="order-book-row ask" [style.--depth]="ask.depth + '%'">
+              <span class="order-book-price ask">{{ ask.price | number: '1.2-4' }}</span>
+              <span>{{ ask.quantity | number: '1.0-3' }}</span>
+              <span>{{ ask.total | number: '1.0-2' }}</span>
+            </div>
+          }
+
+          <button
+            type="button"
+            class="order-book-mid"
+            aria-label="Вставити поточну ціну у лімітний ордер"
+            (click)="useOrderBookPrice(book.midPrice)"
+          >
+            <span>Поточна ціна</span>
+            <strong>{{ book.midPrice | number: '1.2-4' }}</strong>
+          </button>
+
+          @for (bid of book.bids; track bid.price) {
+            <div class="order-book-row bid" [style.--depth]="bid.depth + '%'">
+              <span class="order-book-price bid">{{ bid.price | number: '1.2-4' }}</span>
+              <span>{{ bid.quantity | number: '1.0-3' }}</span>
+              <span>{{ bid.total | number: '1.0-2' }}</span>
+            </div>
+          }
+        </div>
+      } @else if (orderBookState.status === 'error') {
+        <p class="market-panel-message error-text">{{ orderBookState.message }}</p>
+      } @else {
+        <p class="market-panel-message muted">Завантаження ринкових даних...</p>
+      }
+
+    </section>
+  </div>
+
+  <section class="orders-history-area" aria-label="Ордери та історія торгівлі">
+    <article class="orders-history-panel exchange-orders-panel">
+        @let activeOrders = selectedActiveLimitOrders();
+        @let trades = selectedPairTradeHistory();
+
+      <nav class="orders-tabs" aria-label="Вкладки ордерів">
+        <button
+          type="button"
+          [class.active]="selectedOrdersPanelTab() === 'open'"
+          (click)="selectedOrdersPanelTab.set('open')"
+        >
+          <span>Відкриті ордери</span>
+          <strong>{{ activeOrders.length }}</strong>
+        </button>
+        <button
+          type="button"
+          [class.active]="selectedOrdersPanelTab() === 'history'"
+          (click)="selectedOrdersPanelTab.set('history')"
+        >
+          <span>Історія торгівлі</span>
+        </button>
+      </nav>
+
+      <header class="orders-history-head exchange-orders-head orders-filter-bar">
+        <div>
+          <strong>{{ selectedPair()?.displayName ?? 'BTC / USDT' }}</strong>
+        </div>
+        <div class="orders-filter-groups">
+          <div class="orders-filter-group">
+            <div class="orders-filter-buttons side-filter" aria-label="Фільтр за стороною">
+              <button
+                type="button"
+                [class.active]="selectedOrdersSideFilter() === 'buy'"
+                (click)="selectedOrdersSideFilter.set(selectedOrdersSideFilter() === 'buy' ? 'all' : 'buy')"
+              >
+                Купівля
+              </button>
+              <button
+                type="button"
+                [class.active]="selectedOrdersSideFilter() === 'sell'"
+                (click)="selectedOrdersSideFilter.set(selectedOrdersSideFilter() === 'sell' ? 'all' : 'sell')"
+              >
+                Продаж
+              </button>
+            </div>
+          </div>
+
+          @if (selectedOrdersPanelTab() === 'history') {
+            <div class="orders-filter-group">
+              <div class="orders-filter-buttons" aria-label="Фільтр за типом ордера">
+                <button
+                  type="button"
+                  [class.active]="selectedOrdersTypeFilter() === 'limit'"
+                  (click)="selectedOrdersTypeFilter.set(selectedOrdersTypeFilter() === 'limit' ? 'all' : 'limit')"
+                >
+                  Ліміт
+                </button>
+                <button
+                  type="button"
+                  [class.active]="selectedOrdersTypeFilter() === 'market'"
+                  (click)="selectedOrdersTypeFilter.set(selectedOrdersTypeFilter() === 'market' ? 'all' : 'market')"
+                >
+                  Маркет
+                </button>
+              </div>
+            </div>
+          }
+
+          <div class="orders-filter-group">
+            <div class="orders-filter-buttons" aria-label="Фільтр за датою">
+              <button
+                type="button"
+                [class.active]="selectedOrdersDateFilter() === 'today'"
+                (click)="selectedOrdersDateFilter.set(selectedOrdersDateFilter() === 'today' ? 'all' : 'today')"
+              >
+                Сьогодні
+              </button>
+              <button
+                type="button"
+                [class.active]="selectedOrdersDateFilter() === '7d'"
+                (click)="selectedOrdersDateFilter.set(selectedOrdersDateFilter() === '7d' ? 'all' : '7d')"
+              >
+                7 днів
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      @if (selectedOrdersPanelTab() === 'open') {
+        @if (activeOrders.length === 0) {
+          <div class="orders-empty-state">
+            <strong>Немає відкритих ордерів</strong>
+            <span>Немає відкритих ордерів за поточними фільтрами.</span>
+          </div>
+        } @else {
+          <div class="orders-mini-table exchange-orders-table">
+            <div class="orders-mini-row orders-mini-head open-orders-row">
+              <span>Пара</span>
+              <span>Сторона</span>
+              <span>Тип</span>
+              <span>Статус</span>
+              <span>Кількість</span>
+              <span>Залишок</span>
+              <span>Ціна входу</span>
+              <span>Сума</span>
+              <span>Час</span>
+              <span aria-hidden="true"></span>
+            </div>
+
+            @for (order of activeOrders; track order.id) {
+              <div class="orders-mini-row open-orders-row">
+                <span>
+                  <strong>{{ order.baseAsset }} / {{ order.quoteAsset }}</strong>
+                  <small>Limit</small>
+                </span>
+                <span class="order-side" [class.buy]="order.side === 'buy'" [class.sell]="order.side === 'sell'">
+                  {{ orderSideLabel(order.side) }}
+                </span>
+                <span>{{ orderTypeLabel(order.orderType) }}</span>
+                <span class="order-status active-status">{{ orderStatusLabel(order.status) }}</span>
+                <span>{{ order.quantity | number: '1.0-8' }}</span>
+                <span>{{ order.quantity | number: '1.0-8' }}</span>
+                <span>{{ order.price | number: '1.2-8' }}</span>
+                <span>{{ order.total | number: '1.2-2' }} {{ order.quoteAsset }}</span>
+                <span>{{ order.createdAt | date: 'dd.MM HH:mm' }}</span>
+                <span>
+                  <button
+                    type="button"
+                    class="cancel-order-button"
+                    (click)="cancelLimitOrder(order.id)"
+                  >
+                    Скасувати
+                  </button>
+                </span>
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        @if (trades.length === 0) {
+          <div class="orders-empty-state">
+            <strong>Історія торгівлі порожня</strong>
+            <span>Історія за поточними фільтрами порожня.</span>
+          </div>
+        } @else {
+          <div class="orders-mini-table exchange-orders-table">
+            <div class="orders-mini-row orders-mini-head trade-history-row">
+              <span>Пара</span>
+              <span>Сторона</span>
+              <span>Тип</span>
+              <span>Статус</span>
+              <span>Ціна входу</span>
+              <span>Кількість</span>
+              <span>Сума</span>
+              <span>Комісія</span>
+              <span>P/L</span>
+              <span>Час</span>
+            </div>
+
+            @for (trade of trades; track trade.id) {
+              <div class="orders-mini-row trade-history-row">
+                <span>
+                  <strong>{{ trade.baseAsset }} / {{ trade.quoteAsset }}</strong>
+                  <small>{{ selectedExchangeLabel() }}</small>
+                </span>
+                <span class="order-side" [class.buy]="trade.side === 'buy'" [class.sell]="trade.side === 'sell'">
+                  {{ orderSideLabel(trade.side) }}
+                </span>
+                <span>{{ orderTypeLabel(trade.orderType) }}</span>
+                <span
+                  class="order-status"
+                  [class.executed]="trade.status === 'executed'"
+                  [class.cancelled]="trade.status === 'cancelled'"
+                >
+                  {{ orderStatusLabel(trade.status) }}
+                </span>
+                <span>{{ trade.price | number: '1.2-8' }}</span>
+                <span>{{ trade.quantity | number: '1.0-8' }}</span>
+                <span>{{ trade.total | number: '1.2-2' }} {{ trade.quoteAsset }}</span>
+                <span>
+                  @if (trade.fee > 0) {
+                    {{ trade.fee | number: '1.2-4' }} {{ trade.quoteAsset }}
+                  } @else {
+                    -
+                  }
+                </span>
+                <span
+                  class="history-pnl"
+                  [class.positive]="trade.pnl !== null && trade.pnl > 0"
+                  [class.negative]="trade.pnl !== null && trade.pnl < 0"
+                >
+                  @if (trade.pnl !== null) {
+                    {{ trade.pnl | number: '1.2-2' }} {{ trade.quoteAsset }}
+                  } @else {
+                    -
+                  }
+                </span>
+                <span>{{ trade.eventTime | date: 'dd.MM HH:mm' }}</span>
+              </div>
+            }
+          </div>
+        }
+      }
+    </article>
+  </section>
+
+
 </section>

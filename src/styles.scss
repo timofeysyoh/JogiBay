@@ -25,8 +25,8 @@
 html,
 body {
   min-height: 100%;
-  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
-  scrollbar-width: thin;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 body {
@@ -40,7 +40,9 @@ body {
 
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
-  width: 6px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 html::-webkit-scrollbar-button,

@@ -1,8 +1,9 @@
 <section class="portfolio-page">
-  <header class="page-header">
+  <header class="portfolio-toolbar">
     <div>
-      <p class="eyebrow">Портфель</p>
-      <h1>Демо-баланс і позиції</h1>
+      <p class="eyebrow">Portfolio</p>
+      <h1>Spot портфель</h1>
+      <p class="header-copy">Активи, equity, відкриті заявки та аналітика нереалізованого P/L.</p>
     </div>
 
     <div class="actions">
@@ -18,74 +19,178 @@
   } @else if (state.status === 'error') {
     <p class="error-text">{{ state.message }}</p>
   } @else {
-    <section class="summary-grid" aria-label="Підсумок портфеля">
-      <div>
-        <span>Демо-баланс</span>
-        <strong>{{ state.snapshot.cashBalance | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
-      </div>
-      <div>
-        <span>Поточна вартість активів</span>
-        <strong>{{ state.snapshot.totalMarketValue | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
-      </div>
-      <div>
-        <span>Загальна equity</span>
-        <strong>{{ state.snapshot.totalEquity | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
-      </div>
-      <div>
-        <span>Нереалізований P/L</span>
-        <strong [class.positive]="state.snapshot.unrealizedPnl >= 0" [class.negative]="state.snapshot.unrealizedPnl < 0">
-          {{ state.snapshot.unrealizedPnl | currency: 'USD' : 'symbol' : '1.2-2' }}
-        </strong>
-      </div>
-    </section>
+    @if (portfolioAnalytics(); as analytics) {
+      <section class="portfolio-overview" aria-label="Аналітика портфеля">
+        <article class="portfolio-chart-panel exchange-panel">
+          <header class="panel-heading">
+            <div>
+              <span>Profit analytics</span>
+              <h2>{{ state.snapshot.totalEquity | currency: 'USD' : 'symbol' : '1.2-2' }}</h2>
+            </div>
+            <strong
+              class="pnl-badge"
+              [class.positive]="analytics.chartDirection === 'positive'"
+              [class.negative]="analytics.chartDirection === 'negative'"
+            >
+              {{ analytics.pnlPercent / 100 | percent: '1.2-2' }}
+            </strong>
+          </header>
 
-    <section class="positions-panel">
-      <div class="panel-heading">
-        <h2>Активи</h2>
-        <span>{{ state.snapshot.positions.length }} позицій</span>
-      </div>
+          <div class="chart-layout">
+            <div class="chart-summary">
+              <span>Нереалізований P/L</span>
+              <strong
+                [class.positive]="state.snapshot.unrealizedPnl >= 0"
+                [class.negative]="state.snapshot.unrealizedPnl < 0"
+              >
+                {{ state.snapshot.unrealizedPnl | currency: 'USD' : 'symbol' : '1.2-2' }}
+              </strong>
+              <small>Вкладено {{ state.snapshot.totalCostBasis | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+            </div>
 
-      @if (state.snapshot.positions.length === 0) {
-        <p class="empty-state">Позицій ще немає. Виконайте демо-купівлю на сторінці аналізу.</p>
-      } @else {
-        <div class="positions-table" role="table" aria-label="Позиції портфеля">
-          <div class="table-row table-head" role="row">
-            <span role="columnheader">Актив</span>
-            <span role="columnheader">Кількість</span>
-            <span role="columnheader">Середня ціна</span>
-            <span role="columnheader">Поточна ціна</span>
-            <span role="columnheader">Вартість</span>
-            <span role="columnheader">P/L</span>
+            <svg
+              class="profit-chart"
+              [class.negative]="analytics.chartDirection === 'negative'"
+              viewBox="0 0 100 44"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Графік P/L портфеля"
+            >
+              <path class="chart-grid" d="M4 8 H96 M4 22 H96 M4 36 H96"></path>
+              <path class="chart-fill" [attr.d]="analytics.chartFillPath"></path>
+              <path class="chart-line" [attr.d]="analytics.chartLinePath"></path>
+              @for (point of analytics.chartPoints; track point.x) {
+                <circle class="chart-point" [attr.cx]="point.x" [attr.cy]="point.y" r="1.15">
+                  <title>{{ point.label }}: {{ point.value | currency: 'USD' : 'symbol' : '1.2-2' }}</title>
+                </circle>
+              }
+            </svg>
           </div>
 
-          @for (position of state.snapshot.positions; track position.exchangeId + position.symbol) {
-            <div class="table-row" role="row">
-              <span role="cell">
-                <strong>{{ position.baseAsset }}</strong>
-                <small>{{ position.symbol }} · {{ position.exchangeId }}</small>
-              </span>
-              <span role="cell">{{ position.quantity | number: '1.0-8' }}</span>
-              <span role="cell">{{ position.averageBuyPrice | currency: 'USD' : 'symbol' : '1.2-8' }}</span>
-              <span role="cell">
-                @if (position.currentPrice === null) {
-                  -
-                } @else {
-                  {{ position.currentPrice | currency: 'USD' : 'symbol' : '1.2-8' }}
-                }
-              </span>
-              <span role="cell">{{ position.currentValue | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
-              <span
-                role="cell"
-                [class.positive]="position.unrealizedPnl >= 0"
-                [class.negative]="position.unrealizedPnl < 0"
-              >
-                {{ position.unrealizedPnl | currency: 'USD' : 'symbol' : '1.2-2' }}
-                <small>{{ position.unrealizedPnlPercent / 100 | percent: '1.2-2' }}</small>
-              </span>
+          <div class="portfolio-metrics">
+            <div>
+              <span>Баланс</span>
+              <strong>{{ state.snapshot.cashBalance | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              <small>{{ analytics.cashPercent / 100 | percent: '1.1-1' }} equity</small>
             </div>
-          }
+            <div>
+              <span>Активи</span>
+              <strong>{{ state.snapshot.totalMarketValue | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+              <small>{{ analytics.investedPercent / 100 | percent: '1.1-1' }} equity</small>
+            </div>
+            <div>
+              <span>Позиції</span>
+              <strong>{{ state.snapshot.positions.length }}</strong>
+              <small>{{ analytics.profitableCount }} в плюсі · {{ analytics.losingCount }} в мінусі</small>
+            </div>
+            <div>
+              <span>Лімітні</span>
+              <strong>{{ activeLimitOrderCount() }}</strong>
+              <small>{{ tradeCount() }} угод в історії</small>
+            </div>
+          </div>
+        </article>
+
+        <aside class="portfolio-risk-panel exchange-panel">
+          <header class="panel-heading compact">
+            <div>
+              <span>Portfolio control</span>
+              <h2>Ризик і прибуток</h2>
+            </div>
+          </header>
+
+          <div class="risk-stack">
+            <div class="risk-row">
+              <span>Найкращий актив</span>
+              <strong>{{ analytics.bestAssetLabel }}</strong>
+              <small
+                [class.positive]="analytics.bestAssetPnl >= 0"
+                [class.negative]="analytics.bestAssetPnl < 0"
+              >
+                {{ analytics.bestAssetPnl | currency: 'USD' : 'symbol' : '1.2-2' }}
+              </small>
+            </div>
+            <div class="risk-row">
+              <span>Найбільша вага</span>
+              <strong>{{ analytics.largestAssetLabel }}</strong>
+              <small>{{ analytics.largestAssetWeight / 100 | percent: '1.1-1' }} портфеля</small>
+            </div>
+            <div class="risk-row">
+              <span>Market exposure</span>
+              <strong>{{ analytics.investedPercent / 100 | percent: '1.1-1' }}</strong>
+              <div class="risk-meter" [style.--meter]="analytics.investedPercent + '%'">
+                <span></span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="assets-exchange-panel exchange-panel">
+        <div class="panel-heading">
+          <div>
+            <span>Spot wallet</span>
+            <h2>Список активів</h2>
+          </div>
+          <strong>{{ state.snapshot.positions.length }} позицій</strong>
         </div>
-      }
-    </section>
+
+        @if (state.snapshot.positions.length === 0) {
+          <p class="empty-state">Позицій ще немає. Виконайте демо-купівлю на сторінці аналізу.</p>
+        } @else {
+          <div class="assets-table" role="table" aria-label="Позиції портфеля">
+            <div class="asset-row asset-head" role="row">
+              <span role="columnheader">Актив</span>
+              <span role="columnheader">Біржа</span>
+              <span role="columnheader">Кількість</span>
+              <span role="columnheader">Ціна входу</span>
+              <span role="columnheader">Ринкова ціна</span>
+              <span role="columnheader">Вартість</span>
+              <span role="columnheader">Вага</span>
+              <span role="columnheader">P/L</span>
+            </div>
+
+            @for (position of assetRows(); track position.exchangeId + position.symbol) {
+              <div class="asset-row" role="row">
+                <span class="asset-cell" role="cell">
+                  <span class="asset-avatar" aria-hidden="true">{{ position.baseAsset.slice(0, 1) }}</span>
+                  <span class="asset-copy">
+                    <strong>{{ position.baseAsset }} / {{ position.quoteAsset }}</strong>
+                    <small>{{ position.symbol }} · {{ position.statusLabel }}</small>
+                  </span>
+                </span>
+                <span role="cell">{{ position.exchangeLabel }}</span>
+                <span role="cell">{{ position.quantity | number: '1.0-8' }}</span>
+                <span role="cell">{{ position.averageBuyPrice | currency: 'USD' : 'symbol' : '1.2-8' }}</span>
+                <span role="cell">
+                  @if (position.currentPrice === null) {
+                    -
+                  } @else {
+                    {{ position.currentPrice | currency: 'USD' : 'symbol' : '1.2-8' }}
+                  }
+                </span>
+                <span role="cell">{{ position.currentValue | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
+                <span class="weight-cell" role="cell">
+                  {{ position.weightPercent / 100 | percent: '1.1-1' }}
+                  <small>
+                    <span class="weight-track" [style.--weight]="position.weightPercent + '%'"></span>
+                  </small>
+                </span>
+                <span
+                  class="pnl-cell"
+                  role="cell"
+                  [class.positive]="position.pnlDirection === 'positive'"
+                  [class.negative]="position.pnlDirection === 'negative'"
+                >
+                  {{ position.unrealizedPnl | currency: 'USD' : 'symbol' : '1.2-2' }}
+                  <small>{{ position.unrealizedPnlPercent / 100 | percent: '1.2-2' }}</small>
+                  <i class="pnl-track" [style.--pnl-width]="position.pnlBarPercent + '%'" aria-hidden="true"></i>
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
   }
 </section>

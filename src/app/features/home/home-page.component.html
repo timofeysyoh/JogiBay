@@ -1,0 +1,27 @@
+<section class="home-page">
+  <div class="home-background" aria-hidden="true"></div>
+
+  <section class="home-main" aria-label="Головне меню JogiBay">
+    <div class="hero-column">
+      <div class="brand-visual">
+        <img src="/JogiBay.png" alt="JogiBay" width="720" height="720" />
+      </div>
+    </div>
+
+    <section class="notification-row" aria-label="Підказки головного меню">
+      @for (item of notifications; track item.title) {
+        <div
+          class="notification"
+          [class.orange]="item.tone === 'orange'"
+          [class.violet]="item.tone === 'violet'"
+          [class.green]="item.tone === 'green'"
+        >
+          <div class="notiglow"></div>
+          <div class="notiborderglow"></div>
+          <div class="notititle">{{ item.title }}</div>
+          <div class="notibody">{{ item.body }}</div>
+        </div>
+      }
+    </section>
+  </section>
+</section>

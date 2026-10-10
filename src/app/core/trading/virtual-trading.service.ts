@@ -3,7 +3,7 @@ import { Observable, map, of } from 'rxjs';
 
 import { ExchangeId } from '../market-data/market-data.models';
 import { MarketDataService } from '../market-data/market-data.service';
-import { OrderSide, PortfolioService, PortfolioTradeResult } from '../portfolio/portfolio.service';
+import { OrderSide, PortfolioLimitOrderResult, PortfolioService, PortfolioTradeResult } from '../portfolio/portfolio.service';
 
 export interface VirtualMarketOrder {
   readonly exchangeId: ExchangeId;
@@ -11,6 +11,14 @@ export interface VirtualMarketOrder {
   readonly side: OrderSide;
   readonly quantity: number;
   readonly price?: number;
+}
+
+export interface VirtualLimitOrder {
+  readonly exchangeId: ExchangeId;
+  readonly symbol: string;
+  readonly side: OrderSide;
+  readonly quantity: number;
+  readonly price: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +37,7 @@ export class VirtualTradingService {
           baseAsset: pair.baseAsset,
           quoteAsset: pair.quoteAsset,
           side: order.side,
+          orderType: 'market',
           quantity: order.quantity,
           price: order.price,
         }),
@@ -43,10 +52,28 @@ export class VirtualTradingService {
           baseAsset: pair.baseAsset,
           quoteAsset: pair.quoteAsset,
           side: order.side,
+          orderType: 'market',
           quantity: order.quantity,
           price: ticker.lastPrice,
         }),
       ),
+    );
+  }
+
+  createLimitOrder(order: VirtualLimitOrder): Observable<PortfolioLimitOrderResult> {
+    const pair = this.marketData.getPair(order.exchangeId, order.symbol);
+
+    return of(
+      this.portfolio.createLimitOrder({
+        exchangeId: order.exchangeId,
+        symbol: order.symbol,
+        baseAsset: pair.baseAsset,
+        quoteAsset: pair.quoteAsset,
+        side: order.side,
+        orderType: 'limit',
+        quantity: order.quantity,
+        price: order.price,
+      }),
     );
   }
 }

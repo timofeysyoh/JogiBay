@@ -1,0 +1,235 @@
+.settings-page {
+  display: grid;
+  gap: 14px;
+  min-height: calc(100dvh - 12px);
+  margin-top: -12px;
+  padding-top: 12px;
+}
+
+.settings-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 12px;
+}
+
+.eyebrow,
+.settings-summary span,
+.panel-heading span,
+.setting-row small,
+.option-grid span {
+  color: var(--muted-text);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--accent-color);
+}
+
+.settings-header h1 {
+  margin: 2px 0 0;
+  color: #ffffff;
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
+  line-height: 1.05;
+}
+
+.header-copy {
+  margin: 7px 0 0;
+  color: var(--muted-text);
+  font-size: 0.9rem;
+}
+
+.settings-summary,
+.settings-grid,
+.option-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.settings-summary article,
+.settings-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025)),
+    #070808;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 16px 38px rgba(0, 0, 0, 0.28);
+}
+
+.settings-summary article::after,
+.settings-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(180px 90px at 20% 0%, rgba(255, 255, 255, 0.1), transparent 68%);
+}
+
+.settings-summary article > *,
+.settings-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.settings-summary article {
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  min-height: 98px;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.settings-summary strong {
+  color: #ffffff;
+  font-size: 1.32rem;
+  line-height: 1;
+}
+
+.settings-panel {
+  display: grid;
+  border-radius: 14px;
+}
+
+.wide-panel {
+  grid-column: 1 / -1;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  padding: 14px 16px;
+}
+
+.panel-heading div {
+  display: grid;
+  gap: 3px;
+}
+
+.panel-heading h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.08rem;
+}
+
+.setting-list {
+  display: grid;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 68px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+  padding: 12px 16px;
+}
+
+.setting-row:last-child {
+  border-bottom: 0;
+}
+
+.setting-row div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.setting-row strong,
+.option-grid strong {
+  color: #ffffff;
+}
+
+.switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.switch.active {
+  background: rgba(184, 255, 90, 0.22);
+}
+
+.switch.active::after {
+  background: var(--accent-color);
+  transform: translateX(20px);
+}
+
+.setting-pill {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted-text);
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 6px 10px;
+}
+
+.option-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 16px;
+}
+
+.option-grid div {
+  display: grid;
+  gap: 8px;
+  min-height: 84px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  padding: 13px;
+}
+
+@media (max-width: 900px) {
+  .settings-summary,
+  .settings-grid,
+  .option-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .settings-page {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .settings-summary,
+  .settings-grid,
+  .option-grid {
+    grid-template-columns: 1fr;
+  }
+}

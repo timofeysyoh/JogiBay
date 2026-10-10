@@ -1,7 +1,12 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 
-import { PortfolioState } from './portfolio.models';
+import {
+  PortfolioCancelledLimitOrder,
+  PortfolioLimitOrder,
+  PortfolioState,
+  PortfolioTradeHistoryItem,
+} from './portfolio.models';
 
 const STORAGE_KEY = 'jogibay.portfolio.v1';
 const INITIAL_CASH_BALANCE = 10_000;
@@ -10,6 +15,9 @@ function defaultState(): PortfolioState {
   return {
     cashBalance: INITIAL_CASH_BALANCE,
     positions: [],
+    trades: [],
+    activeLimitOrders: [],
+    cancelledLimitOrders: [],
   };
 }
 
@@ -17,6 +25,35 @@ function cloneState(state: PortfolioState): PortfolioState {
   return {
     cashBalance: state.cashBalance,
     positions: state.positions.map((position) => ({ ...position })),
+    trades: Array.isArray(state.trades) ? state.trades.map(cloneTrade) : [],
+    activeLimitOrders: Array.isArray(state.activeLimitOrders) ? state.activeLimitOrders.map(cloneLimitOrder) : [],
+    cancelledLimitOrders: Array.isArray(state.cancelledLimitOrders)
+      ? state.cancelledLimitOrders.map(cloneCancelledLimitOrder)
+      : [],
+  };
+}
+
+function cloneTrade(trade: PortfolioTradeHistoryItem): PortfolioTradeHistoryItem {
+  return {
+    ...trade,
+    fee: typeof trade.fee === 'number' ? trade.fee : Math.max(trade.total, 0) * 0.001,
+    pnl: typeof trade.pnl === 'number' ? trade.pnl : null,
+    executedAt: new Date(trade.executedAt),
+  };
+}
+
+function cloneLimitOrder(order: PortfolioLimitOrder): PortfolioLimitOrder {
+  return {
+    ...order,
+    createdAt: new Date(order.createdAt),
+  };
+}
+
+function cloneCancelledLimitOrder(order: PortfolioCancelledLimitOrder): PortfolioCancelledLimitOrder {
+  return {
+    ...order,
+    createdAt: new Date(order.createdAt),
+    cancelledAt: new Date(order.cancelledAt ?? order.createdAt),
   };
 }
 

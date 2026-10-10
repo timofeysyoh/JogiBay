@@ -32,21 +32,33 @@ const TRADING_VIEW_SCRIPT_ID = 'tradingview-widget-script';
   styles: `
     :host {
       display: block;
+      position: relative;
+      z-index: 0;
       min-height: 0;
+      overflow: hidden;
+      contain: layout paint;
     }
 
     .chart-frame,
     .trading-view-container {
+      position: relative;
+      z-index: 0;
       width: 100%;
       height: 100%;
       min-height: 0;
+      overflow: hidden;
     }
 
     .chart-frame {
-      overflow: hidden;
       border: 0;
       border-radius: 0;
       background: #0c0c0c;
+    }
+
+    :host ::ng-deep .trading-view-container iframe {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
     }
 
     :host(.chart-attached) .chart-frame {

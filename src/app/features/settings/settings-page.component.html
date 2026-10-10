@@ -1,0 +1,100 @@
+<section class="settings-page">
+  <header class="settings-header">
+    <div>
+      <p class="eyebrow">Налаштування</p>
+      <h1>Параметри біржі</h1>
+      <p class="header-copy">Керування виглядом інтерфейсу, демо-торгівлею та стандартними ринковими параметрами.</p>
+    </div>
+  </header>
+
+  <section class="settings-summary" aria-label="Поточні параметри">
+    <article>
+      <span>Профіль</span>
+      <strong>Demo user</strong>
+    </article>
+    <article>
+      <span>Валюта</span>
+      <strong>USDT</strong>
+    </article>
+    <article>
+      <span>Біржа</span>
+      <strong>Binance</strong>
+    </article>
+    <article>
+      <span>Тема</span>
+      <strong>Dark</strong>
+    </article>
+  </section>
+
+  <section class="settings-grid">
+    <article class="settings-panel">
+      <div class="panel-heading">
+        <div>
+          <span>Interface</span>
+          <h2>Інтерфейс</h2>
+        </div>
+      </div>
+
+      <div class="setting-list">
+        @for (setting of interfaceSettings; track setting.title) {
+          <div class="setting-row">
+            <div>
+              <strong>{{ setting.title }}</strong>
+              <small>{{ setting.value }}</small>
+            </div>
+            <span class="switch" [class.active]="setting.active" aria-hidden="true"></span>
+          </div>
+        }
+      </div>
+    </article>
+
+    <article class="settings-panel">
+      <div class="panel-heading">
+        <div>
+          <span>Trading</span>
+          <h2>Торгівля</h2>
+        </div>
+      </div>
+
+      <div class="setting-list">
+        @for (setting of tradingSettings; track setting.title) {
+          <div class="setting-row">
+            <div>
+              <strong>{{ setting.title }}</strong>
+              <small>{{ setting.value }}</small>
+            </div>
+            <span class="setting-pill">Активно</span>
+          </div>
+        }
+      </div>
+    </article>
+
+    <article class="settings-panel wide-panel">
+      <div class="panel-heading">
+        <div>
+          <span>Market defaults</span>
+          <h2>Стандартні параметри ринку</h2>
+        </div>
+      </div>
+
+      <div class="option-grid">
+        <div>
+          <span>Основна пара</span>
+          <strong>BTC / USDT</strong>
+        </div>
+        <div>
+          <span>Точність ціни</span>
+          <strong>2-8 знаків</strong>
+        </div>
+        <div>
+          <span>Обсяг</span>
+          <strong>USDT</strong>
+        </div>
+        <div>
+          <span>Графік</span>
+          <strong>TradingView</strong>
+        </div>
+      </div>
+    </article>
+  </section>
+</section>
